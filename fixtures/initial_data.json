@@ -1,0 +1,154 @@
+[
+{
+  "model": "users.skill",
+  "pk": 1,
+  "fields": {
+    "name": "Java"
+  }
+},
+{
+  "model": "users.skill",
+  "pk": 2,
+  "fields": {
+    "name": "SQL"
+  }
+},
+{
+  "model": "users.skill",
+  "pk": 3,
+  "fields": {
+    "name": "Python"
+  }
+},
+{
+  "model": "users.user",
+  "pk": 1,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$x8OlwTY4FZ3fvfdQtVhmjQ$8SjHZpEHOKX7te5mz45i+xidqT0XFflIkrjSImps3hQ=",
+    "last_login": "2026-11-22T15:34:56.440Z",
+    "is_superuser": true,
+    "email": "admin@mail.ru",
+    "name": "admin",
+    "surname": "admin",
+    "avatar": "avatars/avatar_cc8f8547-f346-4f64-a0d6-c95087287fae.png",
+    "phone": "",
+    "github_url": "",
+    "about": "",
+    "is_active": true,
+    "is_staff": true,
+    "groups": [],
+    "user_permissions": [],
+    "skills": []
+  }
+},
+{
+  "model": "users.user",
+  "pk": 2,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$rCywjThPEfWs3aZZ1Ql6R9$lWFnn9bDfIjvVzmF8KXiCjOdsFp+Exaz70JNu/Q6K7Q=",
+    "last_login": "2026-11-22T15:58:40.049Z",
+    "is_superuser": false,
+    "email": "ivan.ivanov@mail.ru",
+    "name": "Иван",
+    "surname": "Иванов",
+    "avatar": "avatars/man-avatar-profile-picture-isolated-background-avatar-profile-picture-man_1293239-4841.avif",
+    "phone": "+71234567890",
+    "github_url": "https://github.com/yandex-praktikum/team-finder-ad",
+    "about": "Студент в ТюмГУ",
+    "is_active": true,
+    "is_staff": false,
+    "groups": [],
+    "user_permissions": [],
+    "skills": [
+      1,
+      2
+    ]
+  }
+},
+{
+  "model": "users.user",
+  "pk": 3,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$HX5l530AsrfNWRPn8czuB5$Gf0zlPifpEhhvnb7cp7D0pCbd6kJuALHVf2uFaQVyv4=",
+    "last_login": "2026-11-22T15:53:28.450Z",
+    "is_superuser": false,
+    "email": "sergei.volkov@mail.ru",
+    "name": "Сергей",
+    "surname": "Волков",
+    "avatar": "avatars/avatar_951ffdf9-e5b3-410c-92cc-7f1366c7e944.png",
+    "phone": "",
+    "github_url": "",
+    "about": "",
+    "is_active": true,
+    "is_staff": false,
+    "groups": [],
+    "user_permissions": [],
+    "skills": [
+      3,
+      2
+    ]
+  }
+},
+{
+  "model": "projects.project",
+  "pk": 1,
+  "fields": {
+    "name": "TeamFinder Fork",
+    "description": "Описание проекта TeamFinder",
+    "owner": 2,
+    "created_at": "2026-11-22T15:45:32.522Z",
+    "github_url": "https://github.com/yandex-praktikum/team-finder-ad",
+    "status": "open",
+    "participants": [
+      2,
+      3
+    ]
+  }
+},
+{
+  "model": "projects.project",
+  "pk": 2,
+  "fields": {
+    "name": "NouHau проект",
+    "description": "Описание проекта НовХав",
+    "owner": 2,
+    "created_at": "2026-11-22T15:48:49.364Z",
+    "github_url": "",
+    "status": "open",
+    "participants": [
+      2
+    ]
+  }
+},
+{
+  "model": "projects.project",
+  "pk": 3,
+  "fields": {
+    "name": "Проект Сергея",
+    "description": "Описание проекта Сергея",
+    "owner": 3,
+    "created_at": "2026-11-22T15:58:15.164Z",
+    "github_url": "",
+    "status": "open",
+    "participants": [
+      3,
+      2
+    ]
+  }
+},
+{
+  "model": "projects.project",
+  "pk": 4,
+  "fields": {
+    "name": "Проект Иванова",
+    "description": "Описание проекта Иванова",
+    "owner": 2,
+    "created_at": "2026-11-22T16:16:37.073Z",
+    "github_url": "",
+    "status": "closed",
+    "participants": [
+      2
+    ]
+  }
+}
+]
