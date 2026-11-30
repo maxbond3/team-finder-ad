@@ -1,21 +1,19 @@
+from http import HTTPStatus
+
 from django.contrib.auth.decorators import login_required
-from django.core.paginator import Paginator
 from django.http import HttpRequest, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+
+from team_finder.utils import get_paginated_page
 
 from .forms import ProjectForm
 from .models import Project
 
 
 def project_list(request: HttpRequest) -> HttpResponse:
-    projects_qs = (
-        Project.objects.select_related("owner")
-        .prefetch_related("participants")
-        .order_by("-created_at")
-    )
-    paginator = Paginator(projects_qs, 12)
-    page_obj = paginator.get_page(request.GET.get("page"))
+    projects_queryset = Project.objects.select_related("owner").prefetch_related("participants")
+    page_obj = get_paginated_page(projects_queryset, request.GET.get("page"))
 
     context = {
         "projects": page_obj,
@@ -34,17 +32,15 @@ def project_details(request: HttpRequest, project_id) -> HttpResponse:
 
 @login_required
 def create_project(request: HttpRequest) -> HttpResponse:
-    if request.method == "POST":
-        form = ProjectForm(request.POST)
-        if form.is_valid():
-            project = form.save(commit=False)
-            project.owner = request.user
-            project.save()
-            project.participants.add(request.user)
-            return redirect("projects:project_details", project_id=project.id)
-    else:
-        form = ProjectForm()
-    return render(request, "projects/create-project.html", {"form": form})
+    form = ProjectForm(request.POST or None)
+    if not form.is_valid():
+        return render(request, "projects/create-project.html", {"form": form})
+
+    project = form.save(commit=False)
+    project.owner = request.user
+    project.save()
+    project.participants.add(request.user)
+    return redirect("projects:project_details", project_id=project.id)
 
 
 @login_required
@@ -53,26 +49,24 @@ def edit_project(request: HttpRequest, project_id) -> HttpResponse:
     if project.owner_id != request.user.id:
         return HttpResponseForbidden("Редактировать проект может только автор.")
 
-    if request.method == "POST":
-        form = ProjectForm(request.POST, instance=project)
-        if form.is_valid():
-            form.save()
-            return redirect("projects:project_details", project_id=project.id)
-    else:
-        form = ProjectForm(instance=project)
-    return render(request, "projects/create-project.html", {"form": form})
+    form = ProjectForm(request.POST or None, instance=project)
+    if not form.is_valid():
+        return render(request, "projects/create-project.html", {"form": form})
+
+    form.save()
+    return redirect("projects:project_details", project_id=project.id)
 
 
 @login_required
 @require_POST
 def complete_project(request: HttpRequest, project_id) -> HttpResponse:
     project = get_object_or_404(Project, pk=project_id)
-    if project.owner_id != request.user.id or project.status != Project.STATUS_OPEN:
-        return JsonResponse({"status": "error"}, status=403)
+    if project.owner_id != request.user.id or project.status != Project.Status.OPEN:
+        return JsonResponse({"status": "error"}, status=HTTPStatus.FORBIDDEN)
 
-    project.status = Project.STATUS_CLOSED
+    project.status = Project.Status.CLOSED
     project.save(update_fields=["status"])
-    return JsonResponse({"status": "ok", "project_status": "closed"})
+    return JsonResponse({"status": "ok", "project_status": project.status})
 
 
 @login_required
@@ -80,7 +74,7 @@ def complete_project(request: HttpRequest, project_id) -> HttpResponse:
 def toggle_participate(request: HttpRequest, project_id) -> HttpResponse:
     project = get_object_or_404(Project, pk=project_id)
     if project.owner_id == request.user.id:
-        return JsonResponse({"status": "error"}, status=400)
+        return JsonResponse({"status": "error"}, status=HTTPStatus.BAD_REQUEST)
 
     if project.participants.filter(pk=request.user.id).exists():
         project.participants.remove(request.user)

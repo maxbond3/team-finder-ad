@@ -7,6 +7,8 @@ from django.conf import settings
 from django.core.files.base import ContentFile
 from PIL import Image, ImageDraw, ImageFont
 
+from team_finder.constants import AVATAR_FONT_SIZE, AVATAR_SIZE
+
 BG_COLORS = [
     "#5C7CFA",
     "#3BC9DB",
@@ -24,7 +26,7 @@ BG_COLORS = [
 
 
 def generate_default_avatar(name: str) -> ContentFile:
-    size = (256, 256)
+    size = AVATAR_SIZE
     bg_color = random.choice(BG_COLORS)
     image = Image.new("RGB", size, color=bg_color)
     draw = ImageDraw.Draw(image)
@@ -35,7 +37,7 @@ def generate_default_avatar(name: str) -> ContentFile:
     )
 
     try:
-        font = ImageFont.truetype(str(font_path), 120)
+        font = ImageFont.truetype(str(font_path), AVATAR_FONT_SIZE)
     except OSError:
         font = ImageFont.load_default()
 

@@ -5,16 +5,23 @@ from django.contrib.auth.models import (
 )
 from django.db import models
 
+from team_finder.constants import (
+    MAX_ABOUT_LENGTH,
+    MAX_PHONE_LENGTH,
+    MAX_SKILL_NAME_LENGTH,
+    MAX_USER_NAME_LENGTH,
+)
+
 from .utils import generate_default_avatar
 
 
 class Skill(models.Model):
-    name = models.CharField("Название навыка", max_length=124, unique=True)
+    name = models.CharField("Название навыка", max_length=MAX_SKILL_NAME_LENGTH, unique=True)
 
     class Meta:
+        ordering = ("name",)
         verbose_name = "Навык"
         verbose_name_plural = "Навыки"
-        ordering = ("name",)
 
     def __str__(self):
         return self.name
@@ -39,12 +46,12 @@ class UserManager(BaseUserManager):
 
 class User(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField("Email", unique=True)
-    name = models.CharField("Имя", max_length=124)
-    surname = models.CharField("Фамилия", max_length=124)
+    name = models.CharField("Имя", max_length=MAX_USER_NAME_LENGTH)
+    surname = models.CharField("Фамилия", max_length=MAX_USER_NAME_LENGTH)
     avatar = models.ImageField("Аватар", upload_to="avatars/")
-    phone = models.CharField("Телефон", max_length=12, blank=True, default="")
+    phone = models.CharField("Телефон", max_length=MAX_PHONE_LENGTH, blank=True, default="")
     github_url = models.URLField("Ссылка на GitHub", blank=True, default="")
-    about = models.TextField("О себе", max_length=256, blank=True, default="")
+    about = models.TextField("О себе", max_length=MAX_ABOUT_LENGTH, blank=True, default="")
     skills = models.ManyToManyField(Skill, verbose_name="Навыки", related_name="users", blank=True)
 
     is_active = models.BooleanField("Активен", default=True)
@@ -56,13 +63,14 @@ class User(AbstractBaseUser, PermissionsMixin):
     REQUIRED_FIELDS = ["name", "surname"]
 
     class Meta:
+        ordering = ("-id",)
         verbose_name = "Пользователь"
         verbose_name_plural = "Пользователи"
+
+    def __str__(self):
+        return f"{self.name} {self.surname} ({self.email})"
 
     def save(self, *args, **kwargs):
         if not self.avatar:
             self.avatar = generate_default_avatar(self.name)
         super().save(*args, **kwargs)
-
-    def __str__(self):
-        return f"{self.name} {self.surname} ({self.email})"

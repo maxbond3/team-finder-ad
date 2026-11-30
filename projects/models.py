@@ -1,13 +1,15 @@
 from django.conf import settings
 from django.db import models
 
+from team_finder.constants import MAX_PROJECT_NAME_LENGTH, MAX_PROJECT_STATUS_LENGTH
+
 
 class Project(models.Model):
-    STATUS_OPEN = "open"
-    STATUS_CLOSED = "closed"
-    STATUS_CHOICES = [(STATUS_OPEN, "Open"), (STATUS_CLOSED, "Closed")]
+    class Status(models.TextChoices):
+        OPEN = ("open", "Open")
+        CLOSED = ("closed", "Closed")
 
-    name = models.CharField("Название проекта", max_length=200)
+    name = models.CharField("Название проекта", max_length=MAX_PROJECT_NAME_LENGTH)
     description = models.TextField("Описание проекта", blank=True, default="")
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -19,9 +21,9 @@ class Project(models.Model):
     github_url = models.URLField("Ссылка на GitHub", blank=True, default="")
     status = models.CharField(
         "Статус",
-        max_length=6,
-        choices=STATUS_CHOICES,
-        default=STATUS_OPEN,
+        max_length=MAX_PROJECT_STATUS_LENGTH,
+        choices=Status.choices,
+        default=Status.OPEN,
     )
     participants = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
@@ -31,9 +33,9 @@ class Project(models.Model):
     )
 
     class Meta:
+        ordering = ("-created_at",)
         verbose_name = "Проект"
         verbose_name_plural = "Проекты"
-        ordering = ("-created_at",)
 
     def __str__(self):
         return self.name

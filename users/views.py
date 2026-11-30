@@ -1,38 +1,37 @@
 import json
+from http import HTTPStatus
 
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
-from django.core.paginator import Paginator
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
+
+from team_finder.constants import SKILLS_AUTOCOMPLETE_LIMIT
+from team_finder.utils import get_paginated_page
 
 from .forms import EditProfileForm, LoginForm, RegisterForm
 from .models import Skill, User
 
 
 def register_view(request: HttpRequest) -> HttpResponse:
-    if request.method == "POST":
-        form = RegisterForm(request.POST)
-        if form.is_valid():
-            user = form.save()
-            login(request, user)
-            return redirect("/projects/list/")
-    else:
-        form = RegisterForm()
-    return render(request, "users/register.html", {"form": form})
+    form = RegisterForm(request.POST or None)
+    if not form.is_valid():
+        return render(request, "users/register.html", {"form": form})
+
+    user = form.save()
+    login(request, user)
+    return redirect("/projects/list/")
 
 
 def login_view(request: HttpRequest) -> HttpResponse:
-    if request.method == "POST":
-        form = LoginForm(request=request, data=request.POST)
-        if form.is_valid():
-            login(request, form.get_user())
-            return redirect("/projects/list/")
-    else:
-        form = LoginForm()
-    return render(request, "users/login.html", {"form": form})
+    form = LoginForm(request=request, data=request.POST or None)
+    if not form.is_valid():
+        return render(request, "users/login.html", {"form": form})
+
+    login(request, form.get_user())
+    return redirect("/projects/list/")
 
 
 def logout_view(request: HttpRequest) -> HttpResponse:
@@ -41,15 +40,14 @@ def logout_view(request: HttpRequest) -> HttpResponse:
 
 
 def user_list(request: HttpRequest) -> HttpResponse:
-    users_qs = User.objects.all().order_by("-id")
+    users_queryset = User.objects.all()
     active_skill = request.GET.get("skill", "").strip()
 
     if active_skill:
-        users_qs = users_qs.filter(skills__name=active_skill).distinct()
+        users_queryset = users_queryset.filter(skills__name=active_skill).distinct()
 
-    paginator = Paginator(users_qs, 12)
-    page_obj = paginator.get_page(request.GET.get("page"))
-    all_skills = Skill.objects.all().order_by("name")
+    page_obj = get_paginated_page(users_queryset, request.GET.get("page"))
+    all_skills = Skill.objects.all()
 
     context = {
         "participants": page_obj,
@@ -70,36 +68,33 @@ def user_details(request: HttpRequest, user_id) -> HttpResponse:
 
 @login_required
 def edit_profile(request: HttpRequest) -> HttpResponse:
-    if request.method == "POST":
-        form = EditProfileForm(request.POST, request.FILES, instance=request.user)
-        if form.is_valid():
-            form.save()
-            return redirect("users:user_details", user_id=request.user.id)
-    else:
-        form = EditProfileForm(instance=request.user)
-    return render(request, "users/edit_profile.html", {"form": form})
+    form = EditProfileForm(request.POST or None, request.FILES or None, instance=request.user)
+    if not form.is_valid():
+        return render(request, "users/edit_profile.html", {"form": form})
+
+    form.save()
+    return redirect("users:user_details", user_id=request.user.id)
 
 
 @login_required
 def change_password(request: HttpRequest) -> HttpResponse:
-    if request.method == "POST":
-        form = PasswordChangeForm(user=request.user, data=request.POST)
-        if form.is_valid():
-            user = form.save()
-            update_session_auth_hash(request, user)
-            return redirect("users:user_details", user_id=request.user.id)
-    else:
-        form = PasswordChangeForm(user=request.user)
-    return render(request, "users/change_password.html", {"form": form})
+    form = PasswordChangeForm(user=request.user, data=request.POST or None)
+    if not form.is_valid():
+        return render(request, "users/change_password.html", {"form": form})
+
+    user = form.save()
+    update_session_auth_hash(request, user)
+    return redirect("users:user_details", user_id=request.user.id)
 
 
 @require_GET
 def skills_autocomplete(request: HttpRequest) -> HttpResponse:
-    q = request.GET.get("q", "").strip()
-    if not q:
+    query = request.GET.get("q", "").strip()
+    if not query:
         return JsonResponse([], safe=False)
-    skills = Skill.objects.filter(name__istartswith=q).order_by("name")[:10]
-    data = [{"id": s.id, "name": s.name} for s in skills]
+
+    skills = Skill.objects.filter(name__istartswith=query)[:SKILLS_AUTOCOMPLETE_LIMIT]
+    data = [{"id": skill.id, "name": skill.name} for skill in skills]
     return JsonResponse(data, safe=False)
 
 
@@ -107,26 +102,23 @@ def skills_autocomplete(request: HttpRequest) -> HttpResponse:
 @require_POST
 def add_user_skill(request: HttpRequest, user_id) -> HttpResponse:
     if request.user.id != user_id:
-        return JsonResponse({"error": "Forbidden"}, status=403)
+        return JsonResponse({"error": "Forbidden"}, status=HTTPStatus.FORBIDDEN)
 
     try:
         payload = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": "Invalid JSON"}, status=HTTPStatus.BAD_REQUEST)
 
     skill_id = payload.get("skill_id")
     name = (payload.get("name") or "").strip()
 
-    created = False
     if skill_id:
         skill = get_object_or_404(Skill, pk=skill_id)
+        created = False
     elif name:
-        skill = Skill.objects.filter(name__iexact=name).first()
-        if not skill:
-            skill = Skill.objects.create(name=name)
-            created = True
+        skill, created = Skill.objects.get_or_create(name__iexact=name, defaults={"name": name})
     else:
-        return JsonResponse({"error": "skill_id or name required"}, status=400)
+        return JsonResponse({"error": "skill_id or name required"}, status=HTTPStatus.BAD_REQUEST)
 
     added = not request.user.skills.filter(pk=skill.pk).exists()
     if added:
@@ -147,11 +139,11 @@ def add_user_skill(request: HttpRequest, user_id) -> HttpResponse:
 @require_POST
 def remove_user_skill(request: HttpRequest, user_id, skill_id) -> HttpResponse:
     if request.user.id != user_id:
-        return JsonResponse({"error": "Forbidden"}, status=403)
+        return JsonResponse({"error": "Forbidden"}, status=HTTPStatus.FORBIDDEN)
 
     skill = get_object_or_404(Skill, pk=skill_id)
     if not request.user.skills.filter(pk=skill.pk).exists():
-        return JsonResponse({"error": "Skill not attached"}, status=400)
+        return JsonResponse({"error": "Skill not attached"}, status=HTTPStatus.BAD_REQUEST)
 
     request.user.skills.remove(skill)
     return JsonResponse({"status": "ok"})

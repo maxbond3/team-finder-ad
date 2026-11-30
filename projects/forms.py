@@ -6,7 +6,7 @@ from .models import Project
 
 
 class ProjectForm(forms.ModelForm):
-    STATUS_CHOICES = [(Project.STATUS_OPEN, "Открыт"), (Project.STATUS_CLOSED, "Закрыт")]
+    STATUS_CHOICES = [(Project.Status.OPEN, "Открыт"), (Project.Status.CLOSED, "Закрыт")]
 
     status = forms.ChoiceField(label="Статус", choices=STATUS_CHOICES)
 
